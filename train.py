@@ -6,8 +6,9 @@ from model.vit import ViT
 from model.resnet import ResNet
 
 def run(args):
+    name = args.tag or args.model
     device = "cuda"
-    train_loader, test_loader = get_loaders(args.batch_size)
+    train_loader, test_loader = get_loaders(args.batch_size, strong_aug=args.strong_aug)
     model = (ViT() if args.model =="vit" else ResNet()).to(device)
 
     criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
@@ -26,7 +27,7 @@ def run(args):
     scaler = torch.amp.GradScaler("cuda")
 
     best_acc = 0.0
-    with open(f"results/{args.model}_log.csv", "w", newline="") as f:
+    with open(f"results/{name}_log.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["epoch", "train_loss", "train_acc", "test_acc", "lr", "seconds"])
 
@@ -68,14 +69,16 @@ def run(args):
 
             if test_acc > best_acc:
                 best_acc = test_acc
-                torch.save(model.state_dict(), f"results/{args.model}_best.pt")
-                
+                torch.save(model.state_dict(), f"results/{name}_best.pt")
+
     print(f"Best test accuracy: {best_acc:.4f}")
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--epochs", type=int, default=100)
     p.add_argument("--model", choices=["vit", "resnet"], default="vit")
+    p.add_argument("--strong_aug", action="store_true")
+    p.add_argument("--tag", default="")
     p.add_argument("--batch_size", type=int, default=128)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--warmup_epochs", type=int, default=5)
